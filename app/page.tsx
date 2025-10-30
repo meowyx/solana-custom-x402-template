@@ -7,12 +7,17 @@ export default function Home() {
           <p className="text-gray-600 dark:text-gray-400 mb-6">
             This is a Next.js template with Solana payment integration using the x402 protocol.
           </p>
+
+
+
           <a
             href="/protected"
             className="inline-block px-6 py-3 bg-gradient-to-r from-[#14F195] to-[#9945FF] text-white rounded-lg font-semibold hover:opacity-90 transition-opacity"
           >
             Go to Protected Page
           </a>
+
+          //from Gui: Use the next.js link
         </div>
       </main>
     </div>

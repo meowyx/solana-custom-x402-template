@@ -8,7 +8,7 @@ export function usePaymentCheck() {
     const checkPaymentStatus = async () => {
       const urlParams = new URLSearchParams(window.location.search)
       const resource = urlParams.get('resource')
-
+      // from gui: next.js router hooks instead of window please
       if (resource && resource === '/protected') {
         try {
           const response = await fetch('/protected', {
@@ -19,7 +19,7 @@ export function usePaymentCheck() {
           if (response.ok && response.status !== 402) {
             router.push('/protected')
           }
-        } catch {}
+        } catch { }
       }
     }
 

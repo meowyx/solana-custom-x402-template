@@ -156,36 +156,23 @@ export function usePaymentFlow({ signer, onSuccess }: Params): UsePaymentFlowRet
       const { rpc } = getClient()
       const { value: latestBlockhash } = await rpc.getLatestBlockhash().send()
 
-      // Build transaction for wallet-standard signing
-      // We need to serialize the instructions into a transaction
-      const { Transaction, PublicKey, TransactionInstruction } = await import('@solana/web3.js')
+      // Build transaction using Gill
+      const { createTransaction, compileTransaction, getBase64EncodedWireTransaction } = await import('gill')
 
-      const transaction = new Transaction()
-      transaction.feePayer = new PublicKey(signer.address)
-      transaction.recentBlockhash = latestBlockhash.blockhash
-
-      // Convert all Gill instructions to web3.js format and add to transaction
-      for (const instruction of instructions) {
-        const web3Instruction = new TransactionInstruction({
-          programId: new PublicKey(instruction.programAddress),
-          keys: (instruction.accounts || []).map((acc) => ({
-            pubkey: new PublicKey(acc.address),
-            isSigner: acc.role === 2,
-            isWritable: acc.role === 1 || acc.role === 2,
-          })),
-          data: Buffer.from(instruction.data || new Uint8Array()),
-        })
-        transaction.add(web3Instruction)
-      }
+      const transaction = createTransaction({
+        version: 'legacy',
+        feePayer: address(signer.address),
+        instructions,
+        latestBlockhash,
+      })
 
       showStatus('Please approve the transaction in your wallet...', 'info')
 
-      // Sign transaction using wallet-standard
-      // Use serialize() instead of serializeMessage() to create a properly formatted transaction
-      const serializedTransaction = transaction.serialize({
-        requireAllSignatures: false,
-        verifySignatures: false
-      })
+      // Compile and serialize transaction as wire format for wallet-standard signing
+      const compiledTransaction = compileTransaction(transaction)
+      // Get base64 wire transaction and convert to bytes - this is the proper serialized format
+      const base64WireTx = getBase64EncodedWireTransaction(compiledTransaction)
+      const serializedTransaction = new Uint8Array(Buffer.from(base64WireTx, 'base64'))
       let signedTransactionBytes: Uint8Array
 
       try {
@@ -200,12 +187,14 @@ export function usePaymentFlow({ signer, onSuccess }: Params): UsePaymentFlowRet
 
       showStatus('Sending transaction...', 'info')
 
-      // Send the signed transaction
-      // Convert Uint8Array to base64 string since we're using encoding: 'base64'
-      const base64Transaction = Buffer.from(signedTransactionBytes).toString('base64')
-      const signature = await rpc
-        .sendTransaction(base64Transaction, { encoding: 'base64', skipPreflight: false })
-        .send()
+      // Send the signed transaction using web3.js (handles encoding automatically)
+      const { Connection } = await import('@solana/web3.js')
+      const connection = new Connection('https://api.devnet.solana.com', 'confirmed')
+
+      const signature = await connection.sendRawTransaction(signedTransactionBytes, {
+        skipPreflight: false,
+        maxRetries: 3
+      })
 
       showStatus('Confirming transaction...', 'info')
       await confirmTransaction(signature)

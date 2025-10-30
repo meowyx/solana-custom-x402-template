@@ -35,7 +35,7 @@ export default function ProtectedPage() {
 
   const handleTestPaywallAgain = async () => {
     await fetch('/api/clear-payment', { method: 'POST' })
-    window.location.href = '/protected'
+    window.location.href = '/protected'   //from gui: let's use nextjs navigations or redirects instead
   }
 
   return (

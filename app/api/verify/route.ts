@@ -93,7 +93,7 @@ async function verifyPayment(request: NextRequest) {
         'instructions' in transaction.transaction.message ? transaction.transaction.message.instructions : []
 
       let foundTransfer = false
-
+      //from gui: that logic looks duplicated. Should we move into a lib file or feature file?
       if (Array.isArray(instructions)) {
         for (const ix of instructions) {
           const ixObj = ix as {
@@ -127,6 +127,7 @@ async function verifyPayment(request: NextRequest) {
                   staticAccountKeys?: Array<string>
                 }
 
+                // from Gui: is there not a solana kit helper to do logic similar to this?
                 let accountKeys: Array<string> = []
                 if (msg.getAccountKeys) {
                   const keys = msg.getAccountKeys()
@@ -181,4 +182,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   return verifyPayment(request)
-}
+} //from gui: looks redundant to simply return the wrapped function. Let's move that back in the POST and GET directly unless you reuse the code elsewhere
+
+

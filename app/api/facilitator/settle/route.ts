@@ -85,6 +85,8 @@ export async function POST(request: NextRequest) {
 
     let foundTransfer = false
 
+    //From Gui: what logic is this doing? Should we not validate against an RPC method?
+
     if (Array.isArray(instructions)) {
       for (let i = 0; i < instructions.length; i++) {
         const ixObj = instructions[i] as {
